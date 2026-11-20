@@ -16,7 +16,7 @@ export const CATEGORIAS = [
   'Vitaminas y suplementos',
   'Primeros auxilios',
   'Cuidado personal',
-  'Bebés y maternidad',
+  'Antipirético',
   'Dermatología',
   'Presión y corazón',
   'Diabetes',
