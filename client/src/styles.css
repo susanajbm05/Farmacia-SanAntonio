@@ -508,3 +508,35 @@ textarea { resize: vertical; min-height: 76px; }
   .cat-toolbar { padding: 12px; }
   .grid-products.list .pcard-media { width: 96px; }
 }
+
+/* ===== Catálogo: encabezado compacto y barra de filtros en 2 filas ===== */
+.cat-hero { padding-bottom: 50px; }
+.ring-1 { width: 300px; height: 300px; right: -90px; top: -150px; }
+.cat-top { padding: 12px 0 6px; }
+.cat-top .brand-lockup .brand-name { font-size: 1.3rem; }
+.cat-hero-row { display: flex; justify-content: space-between; align-items: center; gap: 10px 24px; flex-wrap: wrap; padding: 8px 0 4px; }
+.cat-hero h1 { font-size: clamp(1.35rem, 3vw, 1.9rem); max-width: none; line-height: 1.15; }
+.hero-stats { margin-top: 0; }
+
+.cat-toolbar { position: relative; margin-top: -30px; padding: 12px 14px; gap: 10px; border-radius: 16px; }
+.toolbar-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.toolbar-top .search-wrap { flex: 1 1 260px; min-width: 0; }
+.search-wrap input { padding: 11px 44px 11px 46px; font-size: 1rem; }
+.toolbar-bottom { display: flex; align-items: center; gap: 12px; }
+.toolbar-bottom .chips-scroll { flex: 1; min-width: 0; }
+.seg-mini { display: inline-flex; flex-shrink: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.seg-mini-btn { font: inherit; font-size: 0.85rem; font-weight: 600; border: 0; background: transparent; color: var(--muted); padding: 5px 12px; border-radius: 999px; cursor: pointer; white-space: nowrap; transition: background 0.15s, color 0.15s; }
+.seg-mini-btn:hover:not(.on) { color: var(--navy); }
+.seg-mini-btn.on { background: var(--gold-deep); color: #fff; }
+
+/* Productos más compactos: se ven más por pantalla */
+.count-line { margin: 14px 0 0; }
+.grid-products { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; margin-top: 10px; }
+.pcard-media { aspect-ratio: 4 / 3; }
+
+@media (max-width: 760px) {
+  .grid-products { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .toolbar-bottom { flex-direction: column; align-items: stretch; }
+  .seg-mini { align-self: flex-start; }
+}
+@media (min-width: 900px) { .cat-toolbar { position: sticky; top: 12px; } }

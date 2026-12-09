@@ -100,13 +100,12 @@ export default function Catalog() {
 
   return (
     <div className="cat-page">
-      <header className="cat-hero">
+           <header className="cat-hero">
         <span className="ring ring-1" aria-hidden="true" />
-        <span className="ring ring-2" aria-hidden="true" />
         <div className="shell cat-hero-in">
           <div className="cat-top">
             <div className="brand-lockup">
-              <Logo size={52} />
+              <Logo size={46} />
               <div>
                 <div className="brand-name">{NOMBRE_FARMACIA}</div>
                 <div className="small brand-tag">{SUBTITULO}</div>
@@ -115,90 +114,83 @@ export default function Catalog() {
             <Link to="/admin" className="staff-link">Acceso del personal</Link>
           </div>
 
-          <div className="cat-hero-grid">
-            <div>
-              <h1>Consulta precios y disponibilidad</h1>
-              <p className="lead">Encuentra tu medicamento antes de venir a la farmacia.</p>
-              {!loading && products.length > 0 && (
-                <div className="hero-stats">
-                  <span className="hero-stat">{products.length} productos</span>
-                  <span className="hero-stat">{inStock} disponibles ahora</span>
-                </div>
-              )}
-            </div>
-            <div className="hero-emblem" aria-hidden="true">
-              <Logo size={190} />
-            </div>
+          <div className="cat-hero-row">
+            <h1>Consulta precios y disponibilidad</h1>
+            {!loading && products.length > 0 && (
+              <div className="hero-stats">
+                <span className="hero-stat">{products.length} productos</span>
+                <span className="hero-stat">{inStock} disponibles ahora</span>
+              </div>
+            )}
           </div>
         </div>
       </header>
 
       <div className="shell cat-main">
-        <section className="cat-toolbar" aria-label="Buscar y filtrar">
-          <div className="search-wrap">
-            <span className="search-icon"><Icon name="search" size={20} /></span>
-            <input
-              type="text"
-              inputMode="search"
-              placeholder="Busca un medicamento por su nombre"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              aria-label="Buscar medicamento"
-            />
-            {search && (
-              <button className="icon-btn search-clear" onClick={() => setSearch('')} aria-label="Borrar búsqueda">
-                <Icon name="x" size={18} />
+                <section className="cat-toolbar" aria-label="Buscar y filtrar">
+          <div className="toolbar-top">
+            <div className="search-wrap">
+              <span className="search-icon"><Icon name="search" size={20} /></span>
+              <input
+                type="text"
+                inputMode="search"
+                placeholder="Busca un medicamento por su nombre"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                aria-label="Buscar medicamento"
+              />
+              {search && (
+                <button className="icon-btn search-clear" onClick={() => setSearch('')} aria-label="Borrar búsqueda">
+                  <Icon name="x" size={18} />
+                </button>
+              )}
+            </div>
+            <label className="sort-label">
+              <span className="visually-hidden">Ordenar por</span>
+              <select className="select-inline" value={sort} onChange={(e) => setSort(e.target.value)}>
+                {Object.entries(SORTS).map(([id, s]) => (
+                  <option key={id} value={id}>{s.label}</option>
+                ))}
+              </select>
+            </label>
+            <div className="view-toggle" role="group" aria-label="Tipo de vista">
+              <button className={`view-btn ${view === 'grid' ? 'on' : ''}`} aria-pressed={view === 'grid'} onClick={() => setView('grid')} aria-label="Vista de cuadrícula">
+                <Icon name="grid" size={18} />
               </button>
-            )}
+              <button className={`view-btn ${view === 'list' ? 'on' : ''}`} aria-pressed={view === 'list'} onClick={() => setView('list')} aria-label="Vista de lista">
+                <Icon name="list" size={18} />
+              </button>
+            </div>
           </div>
 
-          <div className="chips-scroll" role="group" aria-label="Categoría">
-            <button className={`chip ${category === '' ? 'on' : ''}`} aria-pressed={category === ''} onClick={() => setCategory('')}>
-              Todas
-            </button>
-            {categories.map((c) => (
-              <button
-                key={c.name}
-                className={`chip ${category === c.name ? 'on' : ''}`}
-                aria-pressed={category === c.name}
-                onClick={() => setCategory(category === c.name ? '' : c.name)}
-              >
-                {c.name}
-                <span className="chip-count">{c.count}</span>
+          <div className="toolbar-bottom">
+            <div className="chips-scroll" role="group" aria-label="Categoría">
+              <button className={`chip ${category === '' ? 'on' : ''}`} aria-pressed={category === ''} onClick={() => setCategory('')}>
+                Todas
               </button>
-            ))}
-          </div>
-
-          <div className="toolbar-row between">
-            <div className="chips" role="group" aria-label="Disponibilidad">
+              {categories.map((c) => (
+                <button
+                  key={c.name}
+                  className={`chip ${category === c.name ? 'on' : ''}`}
+                  aria-pressed={category === c.name}
+                  onClick={() => setCategory(category === c.name ? '' : c.name)}
+                >
+                  {c.name}
+                  <span className="chip-count">{c.count}</span>
+                </button>
+              ))}
+            </div>
+            <div className="seg-mini" role="group" aria-label="Disponibilidad">
               {AVAILABILITY.map((a) => (
                 <button
                   key={a.id}
-                  className={`chip chip-alt ${availability === a.id ? 'on' : ''}`}
+                  className={`seg-mini-btn ${availability === a.id ? 'on' : ''}`}
                   aria-pressed={availability === a.id}
                   onClick={() => setAvailability(a.id)}
                 >
                   {a.label}
                 </button>
               ))}
-            </div>
-            <div className="toolbar-row">
-              <label className="sort-label">
-                <span className="visually-hidden">Ordenar por</span>
-                <select className="select-inline" value={sort} onChange={(e) => setSort(e.target.value)}>
-                  {Object.entries(SORTS).map(([id, s]) => (
-                    <option key={id} value={id}>{s.label}</option>
-                  ))}
-                </select>
-              </label>
-              <div className="view-toggle" role="group" aria-label="Tipo de vista">
-                <button className={`view-btn ${view === 'grid' ? 'on' : ''}`} aria-pressed={view === 'grid'} onClick={() => setView('grid')} aria-label="Vista de cuadrícula">
-                  <Icon name="grid" size={18} />
-                </button>
-                <button className={`view-btn ${view === 'list' ? 'on' : ''}`} aria-pressed={view === 'list'} onClick={() => setView('list')} aria-label="Vista de lista">
-                  <Icon name="list" size={18} />
-                </button>
-              </div>
             </div>
           </div>
         </section>
