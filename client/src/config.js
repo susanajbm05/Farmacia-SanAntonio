@@ -9,6 +9,10 @@ export const CLIENTE_CONTADO_OBLIGATORIO = false;
 // Lista de categorías que aparece al agregar o editar un producto
 export const CATEGORIAS = [
   'Analgésicos',
+  'Antivirales',
+  'Antivertiginosos',
+  'Antiinflamatorios tópicos',
+  'Antiparasitarios',
   'Antibióticos',
   'Alergias',
   'Estómago',
@@ -31,6 +35,7 @@ export const CATEGORIAS = [
   'Antipertensivos',
   'Antigripales',
   'Ovulos y anticonceptivos',
+  'Oftalmológicos',
   'Crema topical',
   'Anestesicos locales',
   'Relajantes musculares',
