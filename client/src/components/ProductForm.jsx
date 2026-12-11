@@ -16,6 +16,8 @@ const empty = {
 
 export default function ProductForm({ product, onClose, onSave }) {
   const ref = useRef(null);
+  const categoryTriggerRef = useRef(null);
+  const categorySearchRef = useRef(null);
   const [form, setForm] = useState(() =>
     product
       ? {
@@ -35,15 +37,57 @@ export default function ProductForm({ product, onClose, onSave }) {
   const [photo, setPhoto] = useState({ preview: productImageUrl(product), change: 'none', data: null });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [categoryOpen, setCategoryOpen] = useState(false);
+  const [categoryQuery, setCategoryQuery] = useState('');
+  const [categoryHighlight, setCategoryHighlight] = useState(-1);
 
   useEffect(() => {
     const d = ref.current;
     if (d && !d.open) d.showModal();
   }, []);
 
-  // Si un producto antiguo tiene una categoría fuera de la lista, la conservamos como opción
-  const categories =
-    form.category && !CATEGORIAS.includes(form.category) ? [form.category, ...CATEGORIAS] : CATEGORIAS;
+  useEffect(() => {
+    if (categoryOpen) categorySearchRef.current?.focus();
+  }, [categoryOpen]);
+
+  // Mantiene visible la categoría de productos antiguos aunque ya no esté entre las sugerencias.
+  const categories = form.category && !CATEGORIAS.includes(form.category)
+    ? [...CATEGORIAS, form.category].sort((a, b) => a.localeCompare(b, 'es'))
+    : CATEGORIAS;
+  const normalizeCategory = (value) =>
+    value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
+  const filteredCategories = categories.filter((category) =>
+    normalizeCategory(category).includes(normalizeCategory(categoryQuery.trim()))
+  );
+  const addNewCategory =
+    categoryQuery.trim() &&
+    !categories.some((category) => normalizeCategory(category) === normalizeCategory(categoryQuery.trim()));
+  const categoryOptions = addNewCategory ? [...filteredCategories, categoryQuery.trim()] : filteredCategories;
+
+  function chooseCategory(category) {
+    setForm((f) => ({ ...f, category }));
+    setCategoryQuery('');
+    setCategoryOpen(false);
+    categoryTriggerRef.current?.focus();
+  }
+
+  function onCategoryKeyDown(e) {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setCategoryHighlight((index) => (index < 0 ? 0 : Math.min(index + 1, categoryOptions.length - 1)));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setCategoryHighlight((index) => Math.max(index - 1, 0));
+    } else if (e.key === 'Enter' && categoryOptions.length) {
+      e.preventDefault();
+      chooseCategory(categoryOptions[categoryHighlight >= 0 ? categoryHighlight : 0]);
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      setCategoryOpen(false);
+      setCategoryQuery('');
+      categoryTriggerRef.current?.focus();
+    }
+  }
 
   const set = (key) => (e) =>
     setForm((f) => ({
@@ -69,12 +113,17 @@ export default function ProductForm({ product, onClose, onSave }) {
   async function submit(e) {
     e.preventDefault();
     setError('');
+    const category = form.category.trim();
+    if (!category) {
+      setError('Escribe o selecciona una categoría.');
+      return;
+    }
     setBusy(true);
     try {
       await onSave(
         {
           name: form.name.trim(),
-          category: form.category,
+          category,
           price: Number(form.price),
           stock: Number(form.stock),
           minStock: Number(form.minStock),
@@ -107,15 +156,93 @@ export default function ProductForm({ product, onClose, onSave }) {
             <span>Nombre</span>
             <input value={form.name} onChange={set('name')} required autoFocus />
           </label>
-          <label className="field span-2">
-            <span>Categoría</span>
-            <select value={form.category} onChange={set('category')} required>
-              <option value="">Selecciona una categoría</option>
-              {categories.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
-          </label>
+          <div className="field span-2">
+            <span id="product-category-label">Categoría</span>
+            <div
+              className="category-combo"
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget)) {
+                  setCategoryOpen(false);
+                  setCategoryQuery('');
+                }
+              }}
+            >
+              <button
+                ref={categoryTriggerRef}
+                id="product-category"
+                type="button"
+                className="category-select"
+                aria-labelledby="product-category-label"
+                aria-haspopup="listbox"
+                aria-expanded={categoryOpen}
+                aria-controls="product-category-options"
+                onClick={() => {
+                  setCategoryQuery('');
+                  setCategoryHighlight(-1);
+                  setCategoryOpen((open) => !open);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setCategoryQuery('');
+                    setCategoryHighlight(-1);
+                    setCategoryOpen(true);
+                  }
+                }}
+              >
+                <span className={form.category ? '' : 'category-placeholder'}>
+                  {form.category || 'Selecciona una categoría'}
+                </span>
+                <span className="category-arrow" aria-hidden="true" />
+              </button>
+              {categoryOpen && (
+                <div className="category-dropdown">
+                  <input
+                    ref={categorySearchRef}
+                    type="search"
+                    role="combobox"
+                    aria-label="Buscar categoría"
+                    aria-expanded="true"
+                    aria-controls="product-category-options"
+                    aria-activedescendant={
+                      categoryHighlight >= 0 ? `product-category-option-${categoryHighlight}` : undefined
+                    }
+                    aria-autocomplete="list"
+                    placeholder="Escribe para buscar o agregar"
+                    value={categoryQuery}
+                    onChange={(e) => {
+                      setCategoryQuery(e.target.value);
+                      setCategoryHighlight(-1);
+                    }}
+                    onKeyDown={onCategoryKeyDown}
+                    autoComplete="off"
+                  />
+                  <ul id="product-category-options" className="category-options" role="listbox">
+                    {categoryOptions.length ? (
+                      categoryOptions.map((category, index) => (
+                        <li
+                          key={category}
+                          id={`product-category-option-${index}`}
+                          role="option"
+                          aria-selected={index === categoryHighlight}
+                          className={`category-option ${index === categoryHighlight ? 'on' : ''}`}
+                          onMouseEnter={() => setCategoryHighlight(index)}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => chooseCategory(category)}
+                        >
+                          {addNewCategory && index === categoryOptions.length - 1
+                            ? `Agregar "${category}"`
+                            : category}
+                        </li>
+                      ))
+                    ) : (
+                      <li className="category-empty">No se encontraron categorías.</li>
+                    )}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </div>
           <label className="field">
             <span>Precio de venta</span>
             <input type="number" min="0" step="0.01" value={form.price} onChange={set('price')} required />

@@ -85,6 +85,28 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offs
 .check input { width: auto; accent-color: var(--navy); }
 .form-error { background: var(--danger-soft); color: var(--danger); border-radius: 8px; padding: 10px 14px; margin: 12px 0; font-size: 0.95rem; }
 .hint { font-size: 0.875rem; color: var(--muted); margin: 8px 0 0; }
+.category-combo { position: relative; }
+.category-select {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
+  font: inherit; text-align: left; color: inherit; background: var(--surface);
+  border: 1px solid var(--field); border-radius: 8px; padding: 9px 12px; cursor: pointer;
+}
+.category-select:focus-visible, .category-select[aria-expanded='true'] { border-color: var(--navy); }
+.category-placeholder { color: var(--muted); }
+.category-arrow {
+  width: 0; height: 0; flex: 0 0 auto;
+  border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 6px solid var(--muted);
+}
+.category-dropdown {
+  position: absolute; z-index: 20; top: calc(100% + 5px); left: 0; right: 0;
+  padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(7, 20, 45, 0.18);
+}
+.category-dropdown input { margin-bottom: 6px; }
+.category-options { max-height: 220px; overflow-y: auto; list-style: none; margin: 0; padding: 0; }
+.category-option { padding: 8px 10px; border-radius: 6px; cursor: pointer; }
+.category-option:hover, .category-option.on { background: var(--navy-soft); }
+.category-empty { padding: 8px 10px; color: var(--muted); }
 
 /* ===== Estructura de la app (menú lateral) ===== */
 .app { display: grid; grid-template-columns: 256px minmax(0, 1fr); min-height: 100vh; }
