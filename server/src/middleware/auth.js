@@ -7,7 +7,8 @@ export async function protect(req, res, next) {
     const token = header.startsWith('Bearer ') ? header.slice(7) : null;
     if (!token) return res.status(401).json({ message: 'No autenticado' });
 
-    const { id } = jwt.verify(token, process.env.JWT_SECRET);
+    const { id, aud } = jwt.verify(token, process.env.JWT_SECRET);
+    if (aud) return res.status(401).json({ message: 'Se requiere acceso del personal' });
     const user = await User.findById(id);
     if (!user || !user.active) return res.status(401).json({ message: 'Usuario no válido' });
 

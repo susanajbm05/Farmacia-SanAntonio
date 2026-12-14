@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import morgan from 'morgan';
+import shopRoutes, { staffOrders } from './routes/shop.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import productRoutes from './routes/product.routes.js';
 import publicRoutes from './routes/public.routes.js';
@@ -17,6 +18,8 @@ app.use(morgan('dev'));
 
 app.get('/', (req, res) => res.json({ name: 'API Farmacia', status: 'ok' }));
 app.get('/api/health', (req, res) => res.json({ ok: true }));
+app.use('/api/shop', shopRoutes);
+app.use('/api/orders', staffOrders);
 app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/public', publicRoutes);

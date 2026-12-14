@@ -1,3 +1,4 @@
+import bcrypt from 'bcryptjs';
 import Customer from '../models/Customer.js';
 import Sale from '../models/Sale.js';
 import Payment from '../models/Payment.js';
@@ -80,4 +81,21 @@ export async function addPayment(req, res) {
     ]);
     throw err;
   }
+}
+
+export async function setPortalAccess(req, res) {
+  const { email, password } = req.body || {};
+  const normalized = typeof email === 'string' ? email.trim().toLowerCase() : '';
+  if (normalized.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized) ||
+      typeof password !== 'string' || password.length < 10 || Buffer.byteLength(password, 'utf8') > 72) {
+    throw httpError(400, 'Ingresa un correo válido y una contraseña de al menos 10 caracteres y hasta 72 bytes');
+  }
+
+  const portalPassword = await bcrypt.hash(password, 12);
+  const customer = await Customer.findOneAndUpdate(
+    { _id: req.params.id, active: true },
+    { $set: { portalEmail: normalized, portalPassword } }, { new: true },
+  ).select('portalEmail');
+  if (!customer) throw httpError(404, 'Cliente no encontrado');
+  res.json(customer);
 }

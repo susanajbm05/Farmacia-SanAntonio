@@ -91,7 +91,7 @@ export default function Home() {
           warn={debt && debt.count > 0}
         />
         <MenuCard
-          href="/"
+          href="/catalogo"
           icon="eye"
           title="Catálogo público"
           text="Lo que ven tus clientes: precios y disponibilidad."

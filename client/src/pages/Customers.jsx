@@ -65,6 +65,45 @@ function CustomerForm({ customer, onClose, onSaved }) {
   );
 }
 
+function PortalForm({ customer, onClose, onSaved }) {
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    setBusy(true);
+    setError('');
+    try {
+      await api(`/customers/${customer._id}/portal`, {
+        method: 'PUT', body: { email: fields.get('email'), password: fields.get('password') },
+      });
+      onSaved('Acceso del cliente guardado');
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal title={`Acceso de ${customer.name}`} onClose={onClose}>
+      <form onSubmit={submit}>
+        <label className="field">Correo
+          <input name="email" type="email" defaultValue={customer.portalEmail} autoComplete="off" required />
+        </label>
+        <label className="field">Nueva contraseña
+          <input name="password" type="password" minLength={10} autoComplete="new-password" required />
+        </label>
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <div className="modal-actions">
+          <button type="button" className="btn btn-quiet" onClick={onClose}>Cancelar</button>
+          <button className="btn btn-primary" disabled={busy}>Guardar acceso</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
 function PaymentForm({ customer, onClose, onSaved }) {
   const [amount, setAmount] = useState(Number(customer.balance).toFixed(2));
   const [error, setError] = useState('');
@@ -307,6 +346,11 @@ export default function Customers() {
                       Historial
                     </button>
                     {isAdmin && (
+                      <button className="btn btn-quiet" onClick={() => setModal({ type: 'portal', customer: c })}>
+                        Acceso web
+                      </button>
+                    )}
+                    {isAdmin && (
                       <button className="btn btn-quiet" onClick={() => setModal({ type: 'form', customer: c })}>
                         Editar
                       </button>
@@ -328,6 +372,7 @@ export default function Customers() {
       </div>
 
       {modal?.type === 'form' && <CustomerForm customer={modal.customer} onClose={close} onSaved={saved} />}
+      {modal?.type === 'portal' && <PortalForm customer={modal.customer} onClose={close} onSaved={saved} />}
       {modal?.type === 'pay' && <PaymentForm customer={modal.customer} onClose={close} onSaved={saved} />}
       {modal?.type === 'history' && <History customer={modal.customer} onClose={close} />}
     </>
