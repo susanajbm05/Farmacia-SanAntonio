@@ -24,6 +24,7 @@ export default function AdminLayout() {
   const links = [
     { to: '/admin', icon: 'home', label: 'Inicio', end: true },
     isAdmin && { to: '/admin/panel', icon: 'chart', label: 'Panel' },
+    { to: '/admin/pedidos', icon: 'cart', label: 'Pedidos' },
     { to: '/admin/ventas', icon: 'cart', label: 'Ventas' },
     { to: '/admin/productos', icon: 'pill', label: 'Productos' },
     { to: '/admin/clientes', icon: 'users', label: 'Clientes' },
@@ -57,7 +58,7 @@ export default function AdminLayout() {
               <span>{l.label}</span>
             </NavLink>
           ))}
-          <a className="side-link" href="/" target="_blank" rel="noreferrer">
+          <a className="side-link" href="/catalogo" target="_blank" rel="noreferrer">
             <Icon name="eye" />
             <span>Catálogo público</span>
           </a>

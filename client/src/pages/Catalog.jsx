@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { addToCart, customerSignedIn, readCart } from './Shop.jsx';
 import { api } from '../api.js';
 import { money } from '../format.js';
 import { NOMBRE_FARMACIA, SUBTITULO } from '../config.js';
@@ -40,6 +41,8 @@ export default function Catalog() {
   const [sort, setSort] = useState('name');
   const [view, setView] = useState('grid');
   const [selected, setSelected] = useState(null);
+  const [cart, setCart] = useState(readCart);
+  const cartCount = cart.items.reduce((sum, item) => sum + item.qty, 0);
 
   useEffect(() => {
     api('/public/products')
@@ -104,14 +107,22 @@ export default function Catalog() {
         <span className="ring ring-1" aria-hidden="true" />
         <div className="shell cat-hero-in">
           <div className="cat-top">
-            <div className="brand-lockup">
+            <Link to="/" className="brand-lockup storefront-catalog-brand" aria-label="Volver al inicio de la farmacia">
               <Logo size={46} />
               <div>
                 <div className="brand-name">{NOMBRE_FARMACIA}</div>
                 <div className="small brand-tag">{SUBTITULO}</div>
               </div>
-            </div>
-            <Link to="/admin" className="staff-link">Acceso del personal</Link>
+            </Link>
+            <nav className="shop-nav" aria-label="Accesos">
+              <Link to="/carrito" className="staff-link storefront-cart-link">
+                <Icon name="cart" size={19} /> Carrito <span>{cartCount}</span>
+              </Link>
+              <Link to={customerSignedIn() ? '/mi-cuenta' : '/clientes/acceso'} className="staff-link">
+                {customerSignedIn() ? 'Mi cuenta' : 'Acceso de clientes'}
+              </Link>
+              <Link to="/admin" className="staff-link">Acceso del personal</Link>
+            </nav>
           </div>
 
           <div className="cat-hero-row">
@@ -289,6 +300,12 @@ export default function Catalog() {
               {selected.requiresPrescription && <p className="rx">Requiere receta médica</p>}
               {selected.description && <p className="detail-desc">{selected.description}</p>}
               <p className="hint">Precio y disponibilidad pueden cambiar durante el día.</p>
+              {selected.available && !selected.requiresPrescription && (
+                <button className="btn btn-primary" onClick={() => {
+                  setCart(addToCart(selected));
+                  setSelected(null);
+                }}>Agregar al carrito</button>
+              )}
 
               {idx >= 0 && visible.length > 1 && (
                 <div className="detail-nav">

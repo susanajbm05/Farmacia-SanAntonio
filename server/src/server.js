@@ -10,7 +10,9 @@ if (!process.env.JWT_SECRET) {
 }
 
 connectDB(process.env.MONGO_URI)
-  .then(() => app.listen(PORT, () => console.log(`API corriendo en http://localhost:${PORT}`)))
+  .then(() => {
+    app.listen(PORT, () => console.log('API corriendo en http://localhost:' + PORT));
+  })
   .catch((err) => {
     console.error('Error conectando a MongoDB:', err.message);
     process.exit(1);

@@ -47,7 +47,7 @@ export default function Login() {
         {error && <p className="form-error" role="alert">{error}</p>}
 
         <button className="btn btn-primary">{busy ? 'Entrando…' : 'Entrar'}</button>
-        <Link to="/" className="back-link">Volver al catálogo</Link>
+        <Link to="/" className="back-link">Volver al inicio</Link>
       </form>
     </div>
   );

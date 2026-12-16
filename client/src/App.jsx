@@ -1,5 +1,6 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './auth.jsx';
+import { Cart, CustomerAccount, CustomerLogin, StaffOrders } from './pages/Shop.jsx';
 import Catalog from './pages/Catalog.jsx';
 import Login from './pages/Login.jsx';
 import Home from './pages/Home.jsx';
@@ -22,9 +23,14 @@ function AdminOnly({ children }) {
 }
 
 export default function App() {
+  const { state } = useLocation();
   return (
     <Routes>
       <Route path="/" element={<Catalog />} />
+      <Route path="/catalogo" element={<Catalog />} />
+      <Route path="/clientes/acceso" element={<CustomerLogin />} />
+      <Route path="/carrito" element={<Cart />} />
+      <Route path="/mi-cuenta" element={<CustomerAccount confirmedOrder={state?.confirmedOrder} />} />
       <Route path="/admin/login" element={<Login />} />
       <Route
         path="/admin"
@@ -37,6 +43,7 @@ export default function App() {
         <Route index element={<Home />} />
         <Route path="panel" element={<AdminOnly><Dashboard /></AdminOnly>} />
         <Route path="productos" element={<Products />} />
+        <Route path="pedidos" element={<StaffOrders />} />
         <Route path="ventas" element={<Sales />} />
         <Route path="clientes" element={<Customers />} />
       </Route>
