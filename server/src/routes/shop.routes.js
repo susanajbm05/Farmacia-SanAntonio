@@ -42,6 +42,56 @@ async function customerOnly(req, res, next) {
   next();
 }
 
+function internationalPhone(value) {
+  if (typeof value !== 'string' || !/^[+\d(). -]{8,25}$/.test(value.trim())) return '';
+  const digits = value.replace(/\D/g, '');
+  if (digits.length === 8) return '504' + digits;
+  return /^[1-9]\d{9,14}$/.test(digits) ? digits : '';
+}
+
+function beginSession(res, customer, status = 200) {
+  const token = jwt.sign(
+    { id: customer.id, version: credentialVersion(customer.portalPassword) },
+    process.env.JWT_SECRET,
+    { audience: customerAudience, expiresIn: '8h' },
+  );
+  return res.status(status).json({ token, name: customer.name });
+}
+
+router.post('/register', h(async (req, res) => {
+  const { name, email, phone, password } = req.body || {};
+  const customerName = typeof name === 'string' ? name.trim() : '';
+  const portalEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+  const contactPhone = internationalPhone(phone);
+
+  if (customerName.length < 2 || customerName.length > 90 || !contactPhone ||
+      portalEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(portalEmail) ||
+      typeof password !== 'string' || password.length < 10 ||
+      Buffer.byteLength(password, 'utf8') > 72) {
+    return res.status(400).json({
+      message: 'Completa tu nombre, correo, teléfono y una contraseña de al menos 10 caracteres.',
+    });
+  }
+
+  const alreadyRegistered = () => res.status(409).json({
+    message: 'Ese correo ya está registrado. Puedes iniciar sesión.',
+  });
+  if (await Customer.exists({ portalEmail })) return alreadyRegistered();
+
+  try {
+    const customer = await Customer.create({
+      name: customerName,
+      portalEmail,
+      phone: contactPhone,
+      portalPassword: await bcrypt.hash(password, 12),
+    });
+    return beginSession(res, customer, 201);
+  } catch (error) {
+    if (error.code === 11000) return alreadyRegistered();
+    throw error;
+  }
+}));
+
 router.post('/login', h(async (req, res) => {
   const { email, password } = req.body || {};
   if (typeof email !== 'string' || typeof password !== 'string' ||
@@ -56,9 +106,7 @@ router.post('/login', h(async (req, res) => {
     return res.status(401).json(invalidLogin);
   }
 
-  const token = jwt.sign({ id: customer.id, version: credentialVersion(customer.portalPassword) },
-    process.env.JWT_SECRET, { audience: customerAudience, expiresIn: '8h' });
-  res.json({ token, name: customer.name });
+  return beginSession(res, customer);
 }));
 
 router.get('/account', h(customerOnly), h(async (req, res) => {
@@ -72,7 +120,7 @@ router.get('/account', h(customerOnly), h(async (req, res) => {
   res.json({ name, balance, orders, sales, payments });
 }));
 
-router.post('/orders', h(customerOnly), h(async (req, res) => {
+async function submitOrder(req, res, guest) {
   const { lines, requestId } = req.body || {};
   const validId = typeof requestId === 'string' && /^[a-z0-9-]{16,64}$/i.test(requestId);
   if (!validId || !Array.isArray(lines) || !lines.length || lines.length > 30 ||
@@ -85,8 +133,9 @@ router.post('/orders', h(customerOnly), h(async (req, res) => {
     return res.status(400).json({ message: 'El carrito contiene productos duplicados' });
   }
 
-  const filter = { customer: req.customer._id, requestId };
-  const existing = await Order.findOne(filter).select('items total status createdAt');
+  const filter = { customer: guest ? null : req.customer._id, requestId };
+  const fields = guest ? 'total status createdAt' : 'items total status createdAt';
+  const existing = await Order.findOne(filter).select(fields);
   if (existing) return res.json(existing);
 
   const products = await Product.find({ _id: { $in: [...quantities.keys()] }, active: true });
@@ -104,14 +153,26 @@ router.post('/orders', h(customerOnly), h(async (req, res) => {
   }
 
   try {
-    const order = await Order.create({ ...filter, items, total });
-    res.status(201).json({ _id: order._id, items, total, status: order.status });
+    const order = await Order.create({ ...filter, guest, items, total });
+    const receipt = { _id: order._id, total, status: order.status };
+    return res.status(201).json(guest ? receipt : { ...receipt, items });
   } catch (error) {
     if (error.code !== 11000) throw error;
-    const order = await Order.findOne(filter).select('items total status createdAt');
+    const order = await Order.findOne(filter).select(fields);
     if (!order) throw error;
-    res.json(order);
+    return res.json(order);
   }
+}
+
+router.post('/orders', h(customerOnly), h((req, res) => submitOrder(req, res)));
+
+router.post('/guest-orders', h(async (req, res) => {
+  const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+  const phone = internationalPhone(req.body?.phone);
+  if (name.length < 2 || name.length > 90 || !phone) {
+    return res.status(400).json({ message: 'Ingresa tu nombre y un teléfono válido para el retiro.' });
+  }
+  return submitOrder(req, res, { name, phone });
 }));
 
 const nextStatuses = { ready: ['pending'], collected: ['ready'], cancelled: ['pending', 'ready'] };
@@ -126,10 +187,8 @@ staffOrders.patch('/:id', h(async (req, res) => {
   if (!Object.hasOwn(nextStatuses, status) || !objectId.test(req.params.id)) {
     return res.status(400).json({ message: 'Estado de pedido inválido' });
   }
-  const order = await Order.findOneAndUpdate(
-    { _id: req.params.id, status: { $in: nextStatuses[status] } },
-    { $set: { status } }, { new: true },
-  );
+  const filter = { _id: req.params.id, status: { $in: nextStatuses[status] } };
+  const order = await Order.findOneAndUpdate(filter, { $set: { status } }, { new: true });
   if (!order) return res.status(409).json({ message: 'El pedido ya cambió de estado. Vuelve a cargar la lista.' });
   res.json(order);
 }));

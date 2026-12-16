@@ -45,7 +45,16 @@ export function addToCart(product) {
 }
 
 export function CustomerLogin() {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  const registering = params.get('registro') === '1';
+
+  function toggleRegistration() {
+    const next = new URLSearchParams(params);
+    if (registering) next.delete('registro');
+    else next.set('registro', '1');
+    setError('');
+    setParams(next);
+  }
   const navigate = useNavigate();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -56,8 +65,9 @@ export function CustomerLogin() {
     setBusy(true);
     setError('');
     try {
-      const { token } = await shopApi('/login', {
-        method: 'POST', body: { email: fields.get('email'), password: fields.get('password') },
+      const { token } = await shopApi(registering ? '/register' : '/login', {
+        method: 'POST',
+        body: Object.fromEntries(fields),
       });
       sessionStorage.setItem(tokenKey, token);
       navigate(params.get('volver') === 'carrito' ? '/carrito' : '/mi-cuenta', { replace: true });
@@ -71,14 +81,28 @@ export function CustomerLogin() {
   return (
     <div className="login-wrap">
       <form className="login-card" onSubmit={submit}>
-        <h1>Acceso de clientes</h1>
-        <p className="muted">Solicita tu cuenta al personal de la farmacia.</p>
+        <h1>{registering ? 'Crear cuenta' : 'Mi cuenta'}</h1>
+        {registering && <>
+          <label className="field">Nombre completo
+            <input name="name" autoComplete="name" minLength={2} maxLength={90} required />
+          </label>
+          <label className="field">Teléfono
+            <input name="phone" type="tel" autoComplete="tel" maxLength={25} required />
+          </label>
+        </>}
         <label className="field">Correo <input name="email" type="email" autoComplete="username" required /></label>
         <label className="field">Contraseña
-          <input name="password" type="password" autoComplete="current-password" required />
+          <input name="password" type="password" minLength={registering ? 10 : undefined}
+            autoComplete={registering ? 'new-password' : 'current-password'} required />
+          {registering && <small>Usa al menos 10 caracteres.</small>}
         </label>
         {error && <p className="form-error" role="alert">{error}</p>}
-        <button className="btn btn-primary" disabled={busy}>{busy ? 'Entrando…' : 'Entrar'}</button>
+        <button className="btn btn-primary" disabled={busy}>
+          {busy ? 'Guardando…' : registering ? 'Crear cuenta' : 'Ingresar'}
+        </button>
+        <button type="button" className="btn btn-quiet" onClick={toggleRegistration} disabled={busy}>
+          {registering ? 'Ya tengo cuenta' : 'Crear una cuenta'}
+        </button>
         <Link to={params.get('volver') === 'carrito' ? '/carrito' : '/catalogo'} className="back-link">Volver a la tienda</Link>
       </form>
     </div>
@@ -88,6 +112,8 @@ export function CustomerLogin() {
 export function Cart() {
   const navigate = useNavigate();
   const [cart, setCart] = useState(readCart);
+  const [guestCheckout, setGuestCheckout] = useState(false);
+  const [receipt, setReceipt] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const units = cart.items.reduce((sum, item) => sum + item.qty, 0);
@@ -102,19 +128,24 @@ export function Cart() {
     setError('');
   }
 
-  async function order() {
+  async function order(contact) {
     setBusy(true);
     setError('');
     try {
-      const saved = await shopApi('/orders', {
+      const saved = await shopApi(contact ? '/guest-orders' : '/orders', {
         method: 'POST',
         body: {
+          ...contact,
           requestId: cart.requestId, expectedTotal: total,
           lines: cart.items.map(({ id, qty }) => ({ id, qty })),
         },
       });
-      saveCart([]);
-      navigate('/mi-cuenta', { state: { confirmedOrder: saved._id }, replace: true });
+      setCart(saveCart([]));
+      if (contact) {
+        setReceipt(saved._id.slice(-8).toUpperCase());
+      } else {
+        navigate('/mi-cuenta', { state: { confirmedOrder: saved._id }, replace: true });
+      }
     } catch (err) {
       if (err.status === 401) {
         sessionStorage.removeItem(tokenKey);
@@ -142,6 +173,7 @@ export function Cart() {
 
       {cart.items.length === 0 ? (
         <div className="cart-empty">
+          {receipt && <p role="status">Pedido recibido. Tu referencia es <strong>{receipt}</strong>.</p>}
           <span className="storefront-icon"><Icon name="cart" size={32} /></span>
           <h2>Tu carrito está vacío</h2>
           <p>Agrega un producto del catálogo para preparar tu pedido.</p>
@@ -187,17 +219,36 @@ export function Cart() {
             </dl>
             <div className="cart-pickup">
               <Icon name="home" size={20} />
-              <p>Pagas al retirar. En <strong>Mi cuenta</strong> podrás consultar cuándo está listo.</p>
+              <p>Pagas al retirar en farmacia.</p>
             </div>
             {error && <p className="form-error" role="alert">{error}</p>}
-            {signedIn ? (
-              <button className="btn btn-primary cart-submit" disabled={busy} onClick={order}>
-                {busy ? 'Enviando…' : 'Enviar pedido'} <Icon name="chevron" size={17} />
+            {signedIn && (
+              <button className="btn btn-primary cart-submit" disabled={busy} onClick={() => order()}>
+                {busy ? 'Enviando…' : 'Enviar pedido'}
               </button>
-            ) : (
-              <Link className="btn btn-primary cart-submit" to="/clientes/acceso?volver=carrito">
-                Iniciar sesión para pedir <Icon name="chevron" size={17} />
+            )}
+            {!signedIn && !guestCheckout && <>
+              <button type="button" className="btn btn-primary cart-submit"
+                onClick={() => setGuestCheckout(true)}>Pedir como invitado</button>
+              <Link className="btn btn-quiet" to="/clientes/acceso?volver=carrito">
+                Iniciar sesión o crear cuenta
               </Link>
+            </>}
+            {!signedIn && guestCheckout && (
+              <form onSubmit={(event) => {
+                event.preventDefault();
+                void order(Object.fromEntries(new FormData(event.currentTarget)));
+              }}>
+                <label className="field">Nombre
+                  <input name="name" autoComplete="name" minLength={2} maxLength={90} required />
+                </label>
+                <label className="field">Teléfono
+                  <input name="phone" type="tel" autoComplete="tel" maxLength={25} required />
+                </label>
+                <button className="btn btn-primary cart-submit" disabled={busy}>
+                  {busy ? 'Enviando…' : 'Enviar pedido'}
+                </button>
+              </form>
             )}
           </aside>
         </div>
@@ -247,12 +298,17 @@ export function StaffOrders() {
 
   useEffect(() => {
     let active = true;
-    api('/orders').then((data) => {
-      if (active) setItems(data);
-    }).catch((err) => {
-      if (active) setError(err.message);
-    });
-    return () => { active = false; };
+    async function loadOrders() {
+      try {
+        const data = await api('/orders');
+        if (active) setItems(data);
+      } catch (err) {
+        if (active) setError(err.message);
+      }
+    }
+    void loadOrders();
+    const timer = setInterval(loadOrders, 20000);
+    return () => { active = false; clearInterval(timer); };
   }, []);
 
   async function update(id, status) {
@@ -260,7 +316,7 @@ export function StaffOrders() {
     setError('');
     try {
       const saved = await api('/orders/' + id, { method: 'PATCH', body: { status } });
-      setItems((current) => current.map((item) => item._id === id ? { ...item, status: saved.status } : item));
+      setItems((current) => current.map((item) => item._id === id ? { ...item, ...saved, customer: item.customer } : item));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -279,9 +335,11 @@ export function StaffOrders() {
         {items?.map((order) => (
           <li key={order._id}>
             <div>
-              <strong>{order.customer?.name || 'Cliente'}</strong>
+              <strong>{order.customer?.name || order.guest?.name || 'Cliente'}</strong>
               <div>{dateTime(order.createdAt)} · {statusLabels[order.status]}</div>
-              {order.customer?.phone && <div>{order.customer.phone}</div>}
+              {(order.customer?.phone || order.guest?.phone) && (
+                <div>{order.customer?.phone || order.guest?.phone}</div>
+              )}
               <div>{order.items.map((item) => `${item.qty} × ${item.name}`).join(', ')}</div>
               <strong>{money(order.total)}</strong>
             </div>

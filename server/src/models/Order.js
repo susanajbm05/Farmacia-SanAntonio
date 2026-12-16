@@ -1,7 +1,11 @@
 import mongoose from 'mongoose';
 
 const orderSchema = new mongoose.Schema({
-  customer: { type: mongoose.Schema.Types.ObjectId, ref: 'Customer', required: true },
+  customer: { type: mongoose.Schema.Types.ObjectId, ref: 'Customer', default: null },
+  guest: {
+    name: { type: String, trim: true, maxlength: 90 },
+    phone: { type: String, trim: true, maxlength: 25 },
+  },
   requestId: { type: String, required: true, select: false },
   items: [{
     product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
